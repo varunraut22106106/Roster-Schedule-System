@@ -9,11 +9,17 @@ from app.core.permissions import require_operations_manager
 from app.schemas.roster_schema import (
     RosterCreate,
     RosterResponse,
-    RosterGenerationRequest,
-    RosterGenerationResult,
     PublishRosterRequest,
     ConflictResolutionRequest,
     RosterConflictResponse,
+    RosterGenerationResponse,
+    RosterGenerationDetailResponse,
+    RosterAssignmentDetailResponse,
+    RosterEmployeeDayDetailResponse,
+    RosterEditHistoryResponse,
+    RosterAssignmentCreate,
+    RosterAssignmentUpdate,
+    RosterAssignmentResponse,
 )
 from app.models.enums import (
     RosterStatus,
@@ -23,19 +29,18 @@ from app.models.enums import (
 from app.services import roster_service as service
 from app.models.roster import Roster
 from app.services.roster_generation_service import generate_roster_preview,generate_and_persist_roster
-
-from app.schemas.roster_schema import (
-    RosterGenerationResponse,
-    RosterGenerationDetailResponse,
-    RosterAssignmentDetailResponse,
-    RosterConflictResponse,
-)
 from app.core.dependencies import get_current_user
 from datetime import date
 from app.models.enums import DayStatus
-from app.schemas.roster_schema import (
-    RosterEmployeeDayDetailResponse,
-    RosterEditHistoryResponse,
+from app.models.roster import (
+    Roster,
+    RosterGeneration,
+    RosterAssignment,
+)
+from app.services.roster_edit_service import (
+    create_manual_assignment,
+    update_manual_assignment,
+    delete_manual_assignment,
 )
 
 
@@ -273,12 +278,36 @@ def publish_roster(
     data: PublishRosterRequest,
     db: Session = Depends(get_db),
 ):
+    from app.models.roster import RosterConflict
+    from app.models.enums import ConflictStatus
+
+    unresolved_conflicts = (
+        db.query(RosterConflict)
+        .filter(
+            RosterConflict.generation_id == data.generation_id,
+            RosterConflict.status != ConflictStatus.RESOLVED,
+        )
+        .count()
+    )
+
+    if unresolved_conflicts > 0:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "message": (
+                    "Roster cannot be published while unresolved "
+                    "or ignored conflicts remain."
+                ),
+                "unresolved_conflicts": unresolved_conflicts,
+            },
+        )
+
     try:
         return service.publish_roster(
             db=db,
             roster_id=roster_id,
             generation_id=data.generation_id,
-            accept_unresolved_conflicts=data.accept_unresolved_conflicts,
+            accept_unresolved_conflicts=False,
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -373,3 +402,101 @@ def get_generation_edit_history(
         )
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
+    
+# =========================================================
+# MANUAL ROSTER EDITING
+# =========================================================
+
+@router.post(
+    "/generations/{generation_id}/assignments",
+    response_model=RosterAssignmentResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_manual_roster_assignment(
+    generation_id: UUID,
+    payload: RosterAssignmentCreate,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    if payload.generation_id != generation_id:
+        raise HTTPException(
+            status_code=400,
+            detail="Generation ID in URL and request body do not match."
+        )
+
+    return create_manual_assignment(
+        db=db,
+        generation_id=generation_id,
+        payload=payload,
+        edited_by=current_user.user_id,
+    )
+
+
+@router.patch(
+    "/generations/{generation_id}/assignments/{assignment_id}",
+    response_model=RosterAssignmentResponse,
+)
+def update_manual_roster_assignment(
+    generation_id: UUID,
+    assignment_id: UUID,
+    payload: RosterAssignmentUpdate,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    assignment = (
+        db.query(RosterAssignment)
+        .filter(
+            RosterAssignment.assignment_id == assignment_id,
+            RosterAssignment.generation_id == generation_id,
+        )
+        .first()
+    )
+
+    if not assignment:
+        raise HTTPException(
+            status_code=404,
+            detail="Roster assignment not found."
+        )
+
+    return update_manual_assignment(
+        db=db,
+        assignment=assignment,
+        changes=payload.model_dump(exclude_unset=True),
+        edited_by=current_user.user_id,
+    )
+
+
+@router.delete(
+    "/generations/{generation_id}/assignments/{assignment_id}",
+)
+def delete_manual_roster_assignment(
+    generation_id: UUID,
+    assignment_id: UUID,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    assignment = (
+        db.query(RosterAssignment)
+        .filter(
+            RosterAssignment.assignment_id == assignment_id,
+            RosterAssignment.generation_id == generation_id,
+        )
+        .first()
+    )
+
+    if not assignment:
+        raise HTTPException(
+            status_code=404,
+            detail="Roster assignment not found."
+        )
+
+    delete_manual_assignment(
+        db=db,
+        assignment=assignment,
+        edited_by=current_user.user_id,
+    )
+
+    return {
+        "message": "Roster assignment deleted successfully.",
+        "assignment_id": str(assignment_id),
+    }
