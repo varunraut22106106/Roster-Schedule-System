@@ -21,7 +21,8 @@ from app.schemas.availability_schema import (
     CompOffReview,
     CompOffResponse,
 )
-
+from app.models.enums import NotificationType
+from app.services import notification_service
 from app.services import leave_policy_service as service
 
 
@@ -156,12 +157,22 @@ def review_leave(
         )
 
     try:
-        return service.review_leave_request(
+        result = service.review_leave_request(
             db,
             leave,
             current_user.employee_id,
             data.status
         )
+
+        notification_service.create_notification(
+            db=db,
+            title="Leave Request Update",
+            message=f"Your leave request has been {data.status.value.lower()}.",
+            notification_type=NotificationType.LEAVE_UPDATE,
+            employee_ids=[leave.employee_id],
+        )
+
+        return result
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -309,11 +320,21 @@ def review_compoff(
         )
 
     try:
-        return service.review_compoff_request(
+        result = service.review_compoff_request(
             db,
             transaction,
             current_user.employee_id,
             data.status
         )
+
+        notification_service.create_notification(
+            db=db,
+            title="Comp-Off Request Update",
+            message=f"Your comp-off request has been {data.status.value.lower()}.",
+            notification_type=NotificationType.COMP_OFF_UPDATE,
+            employee_ids=[transaction.employee_id],
+        )
+
+        return result
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))

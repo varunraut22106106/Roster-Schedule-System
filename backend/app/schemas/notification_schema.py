@@ -45,3 +45,17 @@ class UserNotificationResponse(BaseModel):
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class NotificationInboxResponse(BaseModel):
+    user_notification_id: UUID
+    notification_id: UUID
+    employee_id: UUID
+    title: str
+    message: str
+    notification_type: NotificationType
+    is_read: bool
+    read_at: datetime | None
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)

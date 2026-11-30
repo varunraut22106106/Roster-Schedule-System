@@ -42,6 +42,9 @@ from app.services.roster_edit_service import (
     update_manual_assignment,
     delete_manual_assignment,
 )
+from app.services import notification_service
+from app.models.roster import RosterEmployeeDay
+from app.models.enums import NotificationType
 
 
 
@@ -303,12 +306,35 @@ def publish_roster(
         )
 
     try:
-        return service.publish_roster(
+         result = service.publish_roster(
             db=db,
             roster_id=roster_id,
             generation_id=data.generation_id,
             accept_unresolved_conflicts=False,
         )
+
+         employee_ids = [
+            row[0]
+            for row in (
+                db.query(RosterEmployeeDay.employee_id)
+                .filter(
+                    RosterEmployeeDay.generation_id == data.generation_id
+                )
+                .distinct()
+                .all()
+            )
+        ]
+
+         if employee_ids:
+            notification_service.create_notification(
+                db=db,
+                title="Roster Published",
+                message="Your roster has been published. You can now view your schedule.",
+                notification_type=NotificationType.ROSTER_PUBLISHED,
+                employee_ids=employee_ids,
+            )
+
+         return result
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
