@@ -1,20 +1,12 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-
-export type UserRole = 'operations_manager' | 'pod_lead' | 'employee';
-
-export interface AuthUser {
-  userId: string; // JWT 'sub'
-  role: UserRole;
-  employeeId?: string;
-  email?: string;
-}
+import type { CurrentUser, UserRole } from '../types/roster';
 
 interface AuthState {
   token: string | null;
-  user: AuthUser | null;
-  setAuth: (token: string, profile?: Partial<AuthUser>) => void;
-  updateProfile: (profile: Partial<AuthUser>) => void;
+  user: CurrentUser | null;
+  setAuth: (token: string, profile?: Partial<CurrentUser>) => void;
+  updateProfile: (profile: Partial<CurrentUser>) => void;
   logout: () => void;
 }
 
@@ -43,8 +35,10 @@ export const useAuthStore = create<AuthState>()(
       setAuth: (token, profile) => {
         const payload = decodeJwtPayload(token);
         const userId = (payload?.sub as string) || profile?.userId || '';
-        const role = ((payload?.role as UserRole) || profile?.role || 'employee');
-        const employeeId = (payload?.employee_id as string) || profile?.employeeId;
+        const role = (payload?.role as UserRole) || profile?.role || 'employee';
+        const employeeId =
+          (payload?.employee_id as string) || profile?.employeeId;
+        const email = profile?.email || (payload?.email as string) || '';
 
         set({
           token,
@@ -52,7 +46,10 @@ export const useAuthStore = create<AuthState>()(
             userId,
             role,
             employeeId,
-            email: profile?.email,
+            email,
+            fullName: profile?.fullName || email.split('@')[0] || 'User',
+            podId: profile?.podId,
+            podName: profile?.podName,
           },
         });
       },
