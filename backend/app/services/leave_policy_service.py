@@ -2,7 +2,7 @@
 from datetime import date, datetime, timezone
 from uuid import UUID
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session,selectinload
 
 from app.models.availability import Leave, CompOffTransaction
 from app.models.employee import Employee
@@ -75,7 +75,11 @@ def get_leave_requests(
     employee_id: UUID | None = None,
     status_filter: LeaveStatus | None = None
 ):
-    query = db.query(Leave)
+    query = db.query(Leave).options(
+        selectinload(Leave.employee),
+        selectinload(Leave.reviewer),
+        selectinload(Leave.requester)
+    )
 
     if employee_id:
         query = query.filter(Leave.employee_id == employee_id)
@@ -83,7 +87,16 @@ def get_leave_requests(
     if status_filter:
         query = query.filter(Leave.status == status_filter)
 
-    return query.order_by(Leave.created_at.desc()).all()
+    leaves = query.order_by(Leave.created_at.desc()).all()
+     
+    for leave in leaves:
+        leave.employee_name = leave.employee.full_name if leave.employee else None
+        leave.reviewed_by_name = leave.reviewer.full_name if leave.reviewer else None
+        leave.requester_name = leave.requester.full_name if leave.requester else None
+        leave.employee_code = leave.employee.employee_code if leave.employee else None
+        
+    return leaves
+    
 
 
 def get_leave_by_id(db: Session, leave_id: UUID):

@@ -63,6 +63,8 @@ class LeaveReview(BaseModel):
 class LeaveResponse(BaseModel):
     leave_id: UUID
     employee_id: UUID
+    employee_code: str | None = None
+    employee_name:str | None = None
     requested_by: UUID
     start_date: date
     end_date: date
