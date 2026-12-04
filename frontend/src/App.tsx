@@ -11,6 +11,8 @@ import { EmployeesPage } from './features/employees/EmployeePage';
 import { OrganizationPage } from './features/organization/OrganizationPage';
 import { PoliciesPage } from './features/policies/PolicyPage';
 import { AvailabilityPage } from './features/availability/AvailabilityPage';
+import { DashboardPage } from './features/dashboard/DashboardPage';
+import { ConflictsPage } from './features/conflicts/ConflictsPage';
 
 
 const queryClient = new QueryClient({
@@ -29,22 +31,27 @@ function AuthenticatedRoutes() {
   return (
     <Routes>
       <Route element={<AppShell />}>
-        <Route path="/dashboard" element={<RosterPage currentUser={user} />} />
+        <Route
+            path="/dashboard"
+            element={
+              user.role === 'operations_manager' ? (
+                <DashboardPage />
+              ) : (
+                <RosterPage currentUser={user} />
+              )
+            }
+          />
         <Route path="/requests" element={<RequestsPage currentUser={user} />} />
         <Route path="/notifications" element={<NotificationsPage />} />
 
         <Route element={<ProtectedRoute allowedRoles={['operations_manager']} />}>
           <Route path="/roster" element={<RosterPage currentUser={user} />} />
-          <Route
-            path="/conflicts"
-            element={<div className="sr-card">Conflicts — Phase 4</div>}
-          />
-        </Route>
+          <Route path="/conflicts" element={<ConflictsPage />} />
           <Route path="/employees" element={<EmployeesPage />} />
           <Route path="/organization" element={<OrganizationPage />} />
           <Route path="/policies" element={<PoliciesPage />} />
           <Route path="/availability" element={<AvailabilityPage />} />
-
+        </Route>
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Route>
     </Routes>
