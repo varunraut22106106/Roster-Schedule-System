@@ -7,6 +7,11 @@ import { RosterPage } from './features/roster/RosterPage';
 import { RequestsPage } from './features/request/request';
 import { NotificationsPage } from './features/notification/NotificationPage';
 import { useAuthStore } from './store/authStore';
+import { EmployeesPage } from './features/employees/EmployeePage';
+import { OrganizationPage } from './features/organization/OrganizationPage';
+import { PoliciesPage } from './features/policies/PolicyPage';
+import { AvailabilityPage } from './features/availability/AvailabilityPage';
+
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -34,23 +39,11 @@ function AuthenticatedRoutes() {
             path="/conflicts"
             element={<div className="sr-card">Conflicts — Phase 4</div>}
           />
-          <Route
-            path="/employees"
-            element={<div className="sr-card">Employees — Phase 2</div>}
-          />
-          <Route
-            path="/organization"
-            element={<div className="sr-card">Organization — Phase 2</div>}
-          />
-          <Route
-            path="/policies"
-            element={<div className="sr-card">Policies — Phase 2</div>}
-          />
-          <Route
-            path="/availability"
-            element={<div className="sr-card">Availability — Phase 2</div>}
-          />
         </Route>
+          <Route path="/employees" element={<EmployeesPage />} />
+          <Route path="/organization" element={<OrganizationPage />} />
+          <Route path="/policies" element={<PoliciesPage />} />
+          <Route path="/availability" element={<AvailabilityPage />} />
 
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Route>
