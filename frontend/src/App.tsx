@@ -29,13 +29,26 @@ function AuthenticatedRoutes() {
         <Route path="/notifications" element={<NotificationsPage />} />
 
         <Route element={<ProtectedRoute allowedRoles={['operations_manager']} />}>
+          <Route path="/roster" element={<RosterPage currentUser={user} />} />
+          <Route
+            path="/conflicts"
+            element={<div className="sr-card">Conflicts — Phase 4</div>}
+          />
           <Route
             path="/employees"
-            element={<div className="text-lg font-semibold">Employees Directory</div>}
+            element={<div className="sr-card">Employees — Phase 2</div>}
           />
           <Route
             path="/organization"
-            element={<div className="text-lg font-semibold">Organization & Policies</div>}
+            element={<div className="sr-card">Organization — Phase 2</div>}
+          />
+          <Route
+            path="/policies"
+            element={<div className="sr-card">Policies — Phase 2</div>}
+          />
+          <Route
+            path="/availability"
+            element={<div className="sr-card">Availability — Phase 2</div>}
           />
         </Route>
 
