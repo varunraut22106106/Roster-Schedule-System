@@ -17,7 +17,8 @@ export function useActiveRoster() {
 
   useEffect(() => {
     if (rosters.length > 0 && !rosters.some((r) => r.roster_id === selectedRosterId)) {
-      setSelectedRosterId(rosters[0].roster_id);
+      const published = rosters.find((r) => r.status === 'published');
+      setSelectedRosterId((published || rosters[0]).roster_id);
     }
   }, [rosters, selectedRosterId]);
 
