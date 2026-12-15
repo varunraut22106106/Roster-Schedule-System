@@ -266,6 +266,22 @@ def fetch_pod(
                 )
     
     return pod
+
+@router.post(
+    "/pod",
+    response_model = PodResponse,
+    dependencies= [Depends(require_operations_manager)]
+)
+def create_pod(pod_data:PodCreate,db: Session = Depends(get_db)):
+    try:
+       return organization_service.create_pod(db,pod_data)
+    except IntegrityError:
+        raise HTTPException(
+                    status_code=409,
+                    detail=f"Pod with name {pod_data.pod_name} already exists"
+                )
+       
+    
     
     
             

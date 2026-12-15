@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from app.models.organization import Brand
 from app.schemas.organization_schema import BrandCreate, BrandUpdate
 from app.models.organization import Process, Brand,Pod
-from app.schemas.organization_schema import ProcessCreate, ProcessUpdate
+from app.schemas.organization_schema import ProcessCreate, ProcessUpdate,PodCreate,PodResponse,PodUpdate
 
 
 def create_brand(db: Session, brand_data: BrandCreate):
@@ -121,4 +121,13 @@ def get_pod(db:Session, pod_name: str | None = None):
     return db.query(Pod).order_by(
         Pod.created_at.desc()
     ).all()
+    
+def create_pod(db:Session, pod_data: PodCreate):
+    pod = Pod(**pod_data.model_dump())
+    db.add(pod)
+    db.commit()
+    db.refresh(pod)
+    
+    return pod
+
     
