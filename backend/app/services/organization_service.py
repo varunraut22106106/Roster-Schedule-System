@@ -107,7 +107,7 @@ def delete_process(db: Session, process):
 
     return process
 
-def get_pod(db:Session, pod_name: str = None | None):
+def get_pod(db:Session, pod_name: str | None = None):
     if pod_name:
         result = db.query(Pod).filter(
             Pod.pod_name == pod_name

@@ -8,6 +8,14 @@ type Employee = components['schemas']['EmployeeResponse'];
 type Process = components['schemas']['ProcessResponse'];
 type Assignment = components['schemas']['EmployeeAssignmentResponse'];
 
+interface Pod {
+  pod_id: string;
+  pod_name: string;
+  pod_lead_id?: string | null;
+  is_active?: boolean;
+  created_at?: string;
+}
+
 export function EmployeesPage() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
@@ -40,26 +48,33 @@ export function EmployeesPage() {
     queryFn: async () => (await apiClient.get<Assignment[]>('/employees/assignments')).data,
   });
 
+  const { data: pods = [] } = useQuery({
+  queryKey: ['organization', 'pods'],
+  queryFn: async () => (await apiClient.get<Pod[]>('/organization/pod')).data,
+});
+
+const podMap = new Map(pods.map((p) => [p.pod_id, p.pod_name]));
+
   const createEmployee = useMutation({
-    mutationFn: async () =>
-      (
-        await apiClient.post('/employees', {
-          employee_code: empCode.trim(),
-          full_name: fullName.trim(),
-          email: email.trim(),
-          pod_id: podId.trim(),
-          joined_at: joinedAt,
-          status: 'active',
-        })
-      ).data,
-    onSuccess: () => {
-      setEmpCode('');
-      setFullName('');
-      setEmail('');
-      setShowForm(false);
-      queryClient.invalidateQueries({ queryKey: ['employees'] });
-    },
-  });
+  mutationFn: async () =>
+    (
+      await apiClient.post('/employees', {
+        employee_code: empCode.trim(),
+        full_name: fullName.trim(),
+        email: email.trim(),
+        pod_id: podId || pods[0]?.pod_id,
+        joined_at: joinedAt,
+        status: 'active',
+      })
+    ).data,
+  onSuccess: () => {
+    setEmpCode('');
+    setFullName('');
+    setEmail('');
+    setShowForm(false);
+    queryClient.invalidateQueries({ queryKey: ['employees'] });
+  },
+});
 
   const toggleStatus = useMutation({
     mutationFn: async (emp: Employee) =>
@@ -143,21 +158,27 @@ export function EmployeesPage() {
             <input type="email" className="sr-input" placeholder="aarav@company.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </div>
           <div>
-            <label className="block text-xs font-semibold mb-1">Pod UUID</label>
+            <label className="block text-xs font-semibold mb-1">Pod Name</label>
             <div className="flex gap-1.5">
-              <input
-                className="sr-input font-mono text-xs"
-                list="pod-options"
-                placeholder="Select or paste Pod UUID"
-                value={podId}
+             <div>
+  <label className="block text-xs font-semibold mb-1">Pod</label>
+              <select
+                className="sr-input"
+                value={podId || pods[0]?.pod_id || ''}
                 onChange={(e) => setPodId(e.target.value)}
                 required
-              />
-              <datalist id="pod-options">
-                {existingPods.map((id) => (
-                  <option key={id} value={id} />
-                ))}
-              </datalist>
+              >
+                {pods.length === 0 ? (
+                  <option value="">No pods available</option>
+                ) : (
+                  pods.map((pod) => (
+                    <option key={pod.pod_id} value={pod.pod_id}>
+                      {pod.pod_name}
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
               <button
                 type="button"
                 onClick={() => setPodId(crypto.randomUUID())}
@@ -191,7 +212,7 @@ export function EmployeesPage() {
               <th>Code</th>
               <th>Name</th>
               <th>Email</th>
-              <th>Pod ID</th>
+              <th>Pod </th>
               <th>Processes</th>
               <th>Status</th>
             </tr>
@@ -210,6 +231,9 @@ export function EmployeesPage() {
                     <td className="font-semibold">{emp.full_name}</td>
                     <td className="text-[var(--muted)]">{emp.email}</td>
                     <td className="font-mono text-xs text-[var(--muted)]">{emp.pod_id.slice(0, 8)}…</td>
+                    <td className="font-medium">
+                      {podMap.get(emp.pod_id) || `${emp.pod_id.slice(0, 8)}…`}
+                    </td>
                     <td>
                       <div className="flex flex-wrap gap-1">
                         {empProcs.length === 0 ? (

@@ -7,6 +7,17 @@ import type { components } from '../../api/schema';
 type Brand = components['schemas']['BrandResponse'];
 type Process = components['schemas']['ProcessResponse'];
 
+interface Pod {
+  pod_id: string;
+  pod_name: string;
+  pod_lead_id?: string | null;
+  is_active?: boolean;
+  created_at?: string;
+}
+
+// Inside OrganizationPage():
+
+
 export function OrganizationPage() {
   const queryClient = useQueryClient();
   const [brandName, setBrandName] = useState('');
@@ -65,13 +76,60 @@ export function OrganizationPage() {
 
   const brandMap = new Map(brands.map((b) => [b.brand_id, b.brand_name]));
 
+  const { data: pods = [], isLoading: loadingPods } = useQuery({
+  queryKey: ['organization', 'pods'],
+  queryFn: async () => (await apiClient.get<Pod[]>('/organization/pod')).data,
+});
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
       {/* Brands Card */}
       <div className="sr-card">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-[15px] font-bold m-0">Brands ({brands.length})</h2>
         </div>
+
+        {/* Pods Card */}
+      <div className="sr-card">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-[15px] font-bold m-0">Pods ({pods.length})</h2>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="sr-table">
+            <thead>
+              <tr>
+                <th>Pod Name</th>
+                <th>ID</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loadingPods ? (
+                <tr>
+                  <td colSpan={2} className="text-[var(--muted)]">
+                    Loading...
+                  </td>
+                </tr>
+              ) : pods.length === 0 ? (
+                <tr>
+                  <td colSpan={2} className="text-[var(--muted)]">
+                    No pods found.
+                  </td>
+                </tr>
+              ) : (
+                pods.map((pod) => (
+                  <tr key={pod.pod_id}>
+                    <td className="font-semibold">{pod.pod_name}</td>
+                    <td className="font-mono text-xs text-[var(--muted)]">
+                      {pod.pod_id.slice(0, 8)}…
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
 
         <form
           onSubmit={(e) => {
@@ -154,7 +212,7 @@ export function OrganizationPage() {
           className="flex flex-wrap sm:flex-nowrap gap-2 mb-4"
         >
           <select
-            className="sr-input sm:w-44"
+            className="sr-input sm:w-36"
             value={selectedBrandId || brands[0]?.brand_id || ''}
             onChange={(e) => setSelectedBrandId(e.target.value)}
             required
