@@ -1,6 +1,6 @@
 
 from uuid import UUID
-
+from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
@@ -236,4 +236,38 @@ def delete_process(
         )
 
     return organization_service.delete_process(db, process)
+
+@router.get(
+    "/pod",
+    response_model= list[PodResponse],
+    dependencies=[Depends(require_operations_manager)]
+)
+def fetch_pod(
+    pod_name:Optional[str] = None,
+    db: Session = Depends(get_db)
+):
+    if pod_name:
+        pod = organization_service.get_pod(db,pod_name)
+        
+        if not pod:
+            raise HTTPException(
+                        status_code=404,
+                        detail="Pod not found"
+                    )
+        
+        return pod
+    
+    pod = organization_service.get_pod(db,pod_name)
+            
+    if not pod:
+        raise HTTPException(
+                    status_code=404,
+                    detail="Pod not found"
+                )
+    
+    return pod
+    
+    
+            
+    
 

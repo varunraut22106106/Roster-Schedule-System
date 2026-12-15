@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.models.organization import Brand
 from app.schemas.organization_schema import BrandCreate, BrandUpdate
-from app.models.organization import Process, Brand
+from app.models.organization import Process, Brand,Pod
 from app.schemas.organization_schema import ProcessCreate, ProcessUpdate
 
 
@@ -106,3 +106,19 @@ def delete_process(db: Session, process):
     db.refresh(process)
 
     return process
+
+def get_pod(db:Session, pod_name: str | None = None):
+    if pod_name:
+        result = db.query(Pod).filter(
+            Pod.pod_name == pod_name
+        ).all()
+        
+        if not result:
+            raise ValueError(f"Pod {pod_name} not found ")
+        
+        return result.order_by( Pod.created_at.desc()).all
+    
+    return db.query(Pod).order_by(
+        Pod.created_at.desc()
+    ).all()
+    
