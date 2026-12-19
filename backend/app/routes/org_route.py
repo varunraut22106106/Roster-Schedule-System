@@ -271,7 +271,15 @@ def create_pod(pod_data:PodCreate,db: Session = Depends(get_db)):
             status_code=409,
             detail=f"Pod with name {pod_data.pod_name} already exists",
         )
-       
+
+@router.get(
+    "/pod-list",
+    response_model=PodResponse,
+    dependencies= [Depends(require_operations_manager)]
+)       
+def pod_list(db:Session = Depends(get_db)):
+    list = organization_service.get_pod_list()
+    return list
     
     
     
