@@ -16,7 +16,8 @@ from app.services import organization_service as organization_service
 from app.schemas.organization_schema import (
     PodCreate,
     PodUpdate,
-    PodResponse
+    PodResponse,
+    PodDetailedResponse
 )
 
 
@@ -274,11 +275,11 @@ def create_pod(pod_data:PodCreate,db: Session = Depends(get_db)):
 
 @router.get(
     "/pod-list",
-    response_model=PodResponse,
+    response_model=list[PodDetailedResponse],
     dependencies= [Depends(require_operations_manager)]
 )       
 def pod_list(db:Session = Depends(get_db)):
-    list = organization_service.get_pod_list()
+    list = organization_service.get_pod_list(db)
     return list
     
     

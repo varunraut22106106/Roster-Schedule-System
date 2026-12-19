@@ -130,7 +130,7 @@ def create_pod(db:Session, pod_data: PodCreate):
     return pod
 
 def get_pod_list(db:Session):
-    stmnt = select(Pod.pod_name,Pod.is_active,Pod.created_at,Employee.employee_code,Employee.full_name).join(Pod.pod_lead_id == Employee.employee_id).order_by(Pod.created_at.desc())
+    stmnt = select(Pod.pod_name,Pod.is_active,Pod.created_at,Employee.employee_code.label("pod_lead_emp_code"),Employee.full_name.label("pod_lead_name")).outerjoin(Employee,Pod.pod_lead_id == Employee.employee_id).order_by(Pod.created_at.desc())
     
     return db.execute(stmnt).all()
     
