@@ -47,6 +47,15 @@ class PodResponse(BaseModel):
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+    
+class PodDetailedResponse(BaseModel):
+    pod_name: str
+    pod_lead_name:str | None
+    pod_lead_emp_code: str | None
+    is_active: bool
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ---------------- PROCESS ----------------
