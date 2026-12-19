@@ -34,9 +34,8 @@ class PodCreate(BaseModel):
 
 
 class PodUpdate(BaseModel):
-    pod_name: str | None = Field(default=None, min_length=1, max_length=150)
-    pod_lead_id: UUID | None = None
-    is_active: bool | None = None
+    pod_name: str= Field( min_length=1, max_length=150)
+    pod_lead_id: UUID
 
 
 class PodResponse(BaseModel):
