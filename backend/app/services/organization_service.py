@@ -121,6 +121,11 @@ def get_pod(db:Session, pod_name: str | None = None):
         Pod.created_at.desc()
     ).all()
     
+def get_pod_by_id(db: Session, pod_id):
+    return db.query(Pod).filter(
+        Pod.pod_id == pod_id
+    ).first()
+    
 def create_pod(db:Session, pod_data: PodCreate):
     pod = Pod(**pod_data.model_dump())
     db.add(pod)
@@ -133,5 +138,13 @@ def get_pod_list(db:Session):
     stmnt = select(Pod.pod_name,Pod.is_active,Pod.created_at,Employee.employee_code.label("pod_lead_emp_code"),Employee.full_name.label("pod_lead_name")).outerjoin(Employee,Pod.pod_lead_id == Employee.employee_id).order_by(Pod.created_at.desc())
     
     return db.execute(stmnt).all()
+
+def update_pod(db:Session,pod,pod_data:PodUpdate):
+    update_data = pod_data.model_dump(exclude_unset=True)
+    for key,value in update_data.items():
+        setattr(pod,key,value)
     
+    db.commit()
+    db.refresh(pod)
     
+    return pod

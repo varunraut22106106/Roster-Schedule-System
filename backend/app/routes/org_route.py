@@ -282,7 +282,34 @@ def pod_list(db:Session = Depends(get_db)):
     list = organization_service.get_pod_list(db)
     return list
     
-    
+@router.patch(
+    "/pod/{pod_id}",
+    response_model=PodResponse,
+    dependencies=[Depends(require_operations_manager)]
+)
+def update_pod(
+    pod_id: UUID,
+    pod_data: PodUpdate,
+    db: Session = Depends(get_db)
+):
+    pod = organization_service.get_pod_by_id(db, pod_id)
+
+    if not pod:
+        raise HTTPException(
+            status_code=404,
+            detail="Pod not found"
+        )
+
+    try:
+        return organization_service.update_pod(
+            db,pod,pod_data
+        )
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Pod name already exists"
+        ) 
     
             
     
