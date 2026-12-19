@@ -111,10 +111,7 @@ def get_pod(db:Session, pod_name: str | None = None):
     if pod_name:
         result = db.query(Pod).filter(
             Pod.pod_name == pod_name
-        ).all()
-        
-        if not result:
-            raise ValueError(f"Pod {pod_name} not found ")
+        )
         
         return result.order_by( Pod.created_at.desc()).all
     
