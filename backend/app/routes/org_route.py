@@ -239,33 +239,23 @@ def delete_process(
 
 @router.get(
     "/pod",
-    response_model= list[PodResponse],
-    dependencies=[Depends(require_operations_manager)]
+    response_model=list[PodResponse],
+    dependencies=[Depends(require_operations_manager)],
 )
 def fetch_pod(
-    pod_name:Optional[str] = None,
-    db: Session = Depends(get_db)
+    pod_name: Optional[str] = None,
+    db: Session = Depends(get_db),
 ):
-    if pod_name:
-        pod = organization_service.get_pod(db,pod_name)
-        
-        if not pod:
-            raise HTTPException(
-                        status_code=404,
-                        detail="Pod not found"
-                    )
-        
-        return pod
-    
-    pod = organization_service.get_pod(db,pod_name)
-            
-    if not pod:
+    pods = organization_service.get_pod(db, pod_name)
+
+    if pod_name and not pods:
         raise HTTPException(
-                    status_code=404,
-                    detail="Pod not found"
-                )
+            status_code=404,
+            detail=f"Pod '{pod_name}' not found",
+        )
+
+    return pods
     
-    return pod
 
 @router.post(
     "/pod",
@@ -276,10 +266,11 @@ def create_pod(pod_data:PodCreate,db: Session = Depends(get_db)):
     try:
        return organization_service.create_pod(db,pod_data)
     except IntegrityError:
-        raise HTTPException(
-                    status_code=409,
-                    detail=f"Pod with name {pod_data.pod_name} already exists"
-                )
+       db.rollback()
+       raise HTTPException(
+            status_code=409,
+            detail=f"Pod with name {pod_data.pod_name} already exists",
+        )
        
     
     
