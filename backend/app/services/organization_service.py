@@ -1,9 +1,11 @@
 
 from sqlalchemy.orm import Session
+from sqlalchemy import select
 
 from app.models.organization import Brand
 from app.schemas.organization_schema import BrandCreate, BrandUpdate
 from app.models.organization import Process, Brand,Pod
+from app.models.employee import Employee
 from app.schemas.organization_schema import ProcessCreate, ProcessUpdate,PodCreate,PodResponse,PodUpdate
 
 
@@ -113,7 +115,7 @@ def get_pod(db:Session, pod_name: str | None = None):
             Pod.pod_name == pod_name
         )
         
-        return result.order_by( Pod.created_at.desc()).all
+        return result.order_by( Pod.created_at.desc()).all()
     
     return db.query(Pod).order_by(
         Pod.created_at.desc()
@@ -127,4 +129,9 @@ def create_pod(db:Session, pod_data: PodCreate):
     
     return pod
 
+def get_pod_list(db:Session):
+    stmnt = select(Pod.pod_name,Pod.is_active,Pod.created_at,Employee.employee_code,Employee.full_name).join(Pod.pod_lead_id == Employee.employee_id).order_by(Pod.created_at.desc())
+    
+    return db.execute(stmnt).all()
+    
     
