@@ -142,7 +142,7 @@ def get_pod_list(db:Session):
                    Employee.employee_code.label("pod_lead_emp_code"),
                    Employee.full_name.label("pod_lead_name")).outerjoin(Employee,Pod.pod_lead_id == Employee.employee_id).order_by(Pod.created_at.desc())
     
-    return db.execute(stmnt).all()
+    return db.execute(stmnt).mappings().all()
 
 def update_pod(db:Session,pod,pod_data:PodUpdate):
     update_data = pod_data.model_dump(exclude_unset=True)
