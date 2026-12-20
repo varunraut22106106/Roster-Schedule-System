@@ -2,6 +2,7 @@
 from uuid import UUID
 from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field
+from typing import Optional
 
 
 # ---------------- BRAND ----------------
@@ -29,7 +30,7 @@ class BrandResponse(BaseModel):
 
 class PodCreate(BaseModel):
     pod_name: str = Field(min_length=1, max_length=150)
-    pod_lead_id: UUID | None = None
+    pod_lead_id: Optional[UUID] = None
     is_active: bool = True
 
 
@@ -55,8 +56,7 @@ class PodDetailedResponse(BaseModel):
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
-
-
+    
 # ---------------- PROCESS ----------------
 
 class ProcessCreate(BaseModel):

@@ -311,6 +311,26 @@ def update_pod(
             detail="Pod name already exists"
         ) 
     
-            
+
+@router.delete(
+    "/pod/{pod_id}",
+    response_model=PodResponse,
+    dependencies=[Depends(require_operations_manager)]
+)
+def delete_process(
+    pod_id: UUID,
+    db: Session = Depends(get_db)
+):
+    pod = organization_service.get_pod_by_id(
+        db, pod_id
+    )
+
+    if not pod:
+        raise HTTPException(
+            status_code=404,
+            detail="Process not found"
+        )
+
+    return organization_service.delete_process(db, pod)       
     
 

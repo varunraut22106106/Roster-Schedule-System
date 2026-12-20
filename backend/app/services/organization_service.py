@@ -148,3 +148,10 @@ def update_pod(db:Session,pod,pod_data:PodUpdate):
     db.refresh(pod)
     
     return pod
+
+def delete_pod(db:Session,pod):
+    pod.is_active = False
+    db.commit()
+    db.refresh(pod)
+    
+    return pod
