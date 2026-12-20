@@ -317,7 +317,7 @@ def update_pod(
     response_model=PodResponse,
     dependencies=[Depends(require_operations_manager)]
 )
-def delete_process(
+def delete_pod(
     pod_id: UUID,
     db: Session = Depends(get_db)
 ):
