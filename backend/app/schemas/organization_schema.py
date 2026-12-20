@@ -35,8 +35,8 @@ class PodCreate(BaseModel):
 
 
 class PodUpdate(BaseModel):
-    pod_name: str= Field( min_length=1, max_length=150)
-    pod_lead_id: UUID
+    pod_name: Optional[str] = Field(default=None, min_length=1, max_length=150)
+    pod_lead_id: Optional[UUID] = None
 
 
 class PodResponse(BaseModel):
@@ -49,8 +49,10 @@ class PodResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     
 class PodDetailedResponse(BaseModel):
+    pod_id: UUID
     pod_name: str
-    pod_lead_name:str | None
+    pod_lead_id: UUID | None
+    pod_lead_name: str | None
     pod_lead_emp_code: str | None
     is_active: bool
     created_at: datetime
