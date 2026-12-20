@@ -13,6 +13,7 @@ import { PoliciesPage } from './features/policies/PolicyPage';
 import { AvailabilityPage } from './features/availability/AvailabilityPage';
 import { DashboardPage } from './features/dashboard/DashboardPage';
 import { ConflictsPage } from './features/conflicts/ConflictsPage';
+import { PodsPage } from './features/pods/PodsPage';
 
 
 const queryClient = new QueryClient({
@@ -49,6 +50,7 @@ function AuthenticatedRoutes() {
           <Route path="/conflicts" element={<ConflictsPage />} />
           <Route path="/employees" element={<EmployeesPage />} />
           <Route path="/organization" element={<OrganizationPage />} />
+          <Route path="/pods" element={<PodsPage />} />
           <Route path="/policies" element={<PoliciesPage />} />
           <Route path="/availability" element={<AvailabilityPage />} />
         </Route>
