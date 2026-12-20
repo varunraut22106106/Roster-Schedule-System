@@ -14,6 +14,7 @@ import {
   LogOut,
   X,
   CheckCheck,
+  Layers
 } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 import { apiClient } from '../../api/client';
@@ -117,6 +118,7 @@ export function AppShell() {
       { to: '/requests', label: 'Requests', icon: <Mail className="w-4 h-4" /> },
       { to: '/employees', label: 'Employees', icon: <Users className="w-4 h-4" /> },
       { to: '/organization', label: 'Organization', icon: <Network className="w-4 h-4" /> },
+      { to: '/pods', label: 'Pods', icon: <Layers className="w-4 h-4" /> },
       { to: '/policies', label: 'Policies', icon: <Settings className="w-4 h-4" /> },
       { to: '/availability', label: 'Availability', icon: <SunMedium className="w-4 h-4" /> },
     ],
