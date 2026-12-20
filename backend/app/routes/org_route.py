@@ -275,12 +275,13 @@ def create_pod(pod_data:PodCreate,db: Session = Depends(get_db)):
 
 @router.get(
     "/pod-list",
-    response_model=list[PodDetailedResponse],
-    dependencies= [Depends(require_operations_manager)]
-)       
-def pod_list(db:Session = Depends(get_db)):
-    list = organization_service.get_pod_list(db)
-    return list
+    dependencies=[Depends(require_operations_manager)],
+)
+def pod_list(db: Session = Depends(get_db)):
+    try:
+        return organization_service.get_pod_list(db)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"{type(e).__name__}: {e}")
     
 @router.patch(
     "/pod/{pod_id}",
