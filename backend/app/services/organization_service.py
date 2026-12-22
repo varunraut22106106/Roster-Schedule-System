@@ -132,6 +132,15 @@ def create_pod(db:Session, pod_data: PodCreate):
     db.commit()
     db.refresh(pod)
     
+    if pod_data.pod_lead_id is not None:
+            emp = db.query(Employee).filter(
+                Employee.employee_id == pod_data.pod_lead_id
+            ).first()
+            print(type(emp))
+            emp.pod_id = pod.pod_id
+            db.commit()
+            db.refresh(emp)
+    
     return pod
 
 def get_pod_list(db:Session):
@@ -151,6 +160,14 @@ def update_pod(db:Session,pod,pod_data:PodUpdate):
     
     db.commit()
     db.refresh(pod)
+    
+    if pod_data.pod_lead_id is not None:
+        emp = db.query(Employee).filter(
+            Employee.employee_id == pod_data.pod_lead_id
+        ).first()
+        emp.pod_id = pod.pod_id
+        db.commit()
+        db.refresh(emp)
     
     return pod
 
