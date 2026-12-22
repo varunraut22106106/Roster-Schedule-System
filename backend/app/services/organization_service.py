@@ -153,7 +153,7 @@ def get_pod_list(db:Session):
     
     return db.execute(stmnt).mappings().all()
 
-def update_pod(db:Session,pod,pod_data:PodUpdate):
+def update_pod(db:Session,pod:Pod,pod_data:PodUpdate):
     update_data = pod_data.model_dump(exclude_unset=True)
     for key,value in update_data.items():
         setattr(pod,key,value)   
