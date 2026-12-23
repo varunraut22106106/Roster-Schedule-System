@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import (
-    Uuid, String, Boolean, DateTime, ForeignKey, func
+    Uuid, String, Boolean, DateTime, ForeignKey, func,false
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -39,5 +39,10 @@ class UserAccount(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+    
+    password_change: Mapped[bool] = mapped_column(
+            Boolean, default=False, nullable=False,
+            server_default= false()
+        )
 
     employee = relationship("Employee")
