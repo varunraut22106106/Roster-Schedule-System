@@ -3,7 +3,7 @@ from uuid import UUID
 from datetime import date, datetime
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.models.enums import EmployeeStatus, AssignmentStatus
+from app.models.enums import EmployeeStatus, AssignmentStatus,UserRole
 
 
 # ---------------- EMPLOYEE ----------------

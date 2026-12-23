@@ -5,9 +5,13 @@ from sqlalchemy.orm import Session
 from sqlalchemy import and_, or_
 from sqlalchemy.exc import IntegrityError
 
+from app.models.auth import UserAccount
 from app.models.employee import Employee, EmployeeAssignment
 from app.models.organization import Pod, Process, Brand
-from app.models.enums import EmployeeStatus, AssignmentStatus
+from app.models.enums import EmployeeStatus, AssignmentStatus,UserRole
+from app.schemas.auth_schema import UserAccountCreate
+from app.models.enums import UserRole
+from app.core.security import hash_password
 
 from app.schemas.employee_schema import (
     EmployeeCreate,
@@ -286,3 +290,30 @@ def delete_employee_assignment(
     db.refresh(assignment)
 
     return assignment
+
+def create_user_account(db:Session,user_data:UserAccountCreate):
+    
+    emp_check = db.query(Employee).filter(
+        user_data.employee_id == Employee.employee_id
+    ).one_or_none()
+    
+    if emp_check is not None:
+        role_check = db.query(Pod).filter(
+            user_data.employee_id == Pod.pod_lead_id
+        ).one_or_none()
+        
+        user_data.password_hash = hash_password(user_data.password_hash)  
+        
+        if role_check is not None:
+            user_data.role = UserRole.POD_LEAD
+            
+        user = UserAccount(**user_data.model_dump())
+
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+
+        return user
+    else: 
+        raise ValueError("Employee with the given emp_id is not found")
+    
