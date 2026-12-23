@@ -16,7 +16,8 @@ from app.schemas.employee_schema import (
     EmployeeAssignmentUpdate,
     EmployeeAssignmentResponse
 )
-
+from app.schemas.auth_schema import UserAccountResponse,UserAccountCreate
+from app.models.enums import UserRole
 from app.services import employee_service
 
 
@@ -253,6 +254,28 @@ def delete_employee(
         )
 
     return employee_service.delete_employee(db, employee)
+
+@router.post("/create-account",
+            response_model =UserAccountResponse,
+            dependencies=[Depends(require_operations_manager)]
+            )
+def create_user(employee_id:UUID,db:Session=Depends(get_db)):
+    try:
+        user_data=UserAccountCreate(
+            employee_id=employee_id,
+            password_hash="12345678",
+            role= UserRole.EMPLOYEE,
+            password_change= False
+        )
+        user = employee_service.create_user_account(db,user_data)
+        return user
+    except ValueError as e:
+        db.rollback()
+        raise HTTPException(
+                    status_code=400,
+                    detail=str(e)
+                )
+    
 
 
 

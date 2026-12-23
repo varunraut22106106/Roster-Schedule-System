@@ -11,8 +11,9 @@ from app.models.enums import UserRole
 
 class UserAccountCreate(BaseModel):
     employee_id: UUID
-    password: str = Field(min_length=8)
+    password_hash: str = Field(min_length=8)
     role: UserRole
+    password_change: bool
 
 
 # ---------------- LOGIN ----------------
@@ -38,5 +39,6 @@ class UserAccountResponse(BaseModel):
     is_active: bool
     last_login: datetime | None
     created_at: datetime
+    password_change: bool
 
     model_config = ConfigDict(from_attributes=True)
