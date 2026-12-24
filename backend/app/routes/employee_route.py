@@ -275,7 +275,12 @@ def create_user(employee_id:UUID,db:Session=Depends(get_db)):
                     status_code=400,
                     detail=str(e)
                 )
-    
+    except IntegrityError:
+             db.rollback()
+             raise HTTPException(
+                        status_code=409,
+                        detail="Account has been already created."
+                    )
 
 
 
