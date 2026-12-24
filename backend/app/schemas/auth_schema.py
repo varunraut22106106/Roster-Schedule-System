@@ -28,7 +28,7 @@ class LoginRequest(BaseModel):
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
-
+    must_change_password: bool = False
 
 # ---------------- USER ACCOUNT RESPONSE ----------------
 
@@ -42,3 +42,15 @@ class UserAccountResponse(BaseModel):
     password_change: bool
 
     model_config = ConfigDict(from_attributes=True)
+
+
+
+class ChangePasswordRequest(BaseModel):
+    new_password: str = Field(min_length=8, max_length=128)
+    current_password: str | None = None  # optional if your temp-password flow needs re-check
+
+class ChangePasswordResponse(BaseModel):
+    message: str
+    access_token: str
+    token_type: str = "bearer"
+    password_change: bool = True
