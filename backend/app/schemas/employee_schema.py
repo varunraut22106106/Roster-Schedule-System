@@ -35,6 +35,7 @@ class EmployeeResponse(BaseModel):
     status: EmployeeStatus
     joined_at: date
     created_at: datetime
+    user_id:UUID | None = None
 
     model_config = ConfigDict(from_attributes=True)
 

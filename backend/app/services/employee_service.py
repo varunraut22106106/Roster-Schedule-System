@@ -2,7 +2,7 @@
 from uuid import UUID
 
 from sqlalchemy.orm import Session
-from sqlalchemy import and_, or_
+from sqlalchemy import and_, or_,select
 from sqlalchemy.exc import IntegrityError
 
 from app.models.auth import UserAccount
@@ -12,6 +12,7 @@ from app.models.enums import EmployeeStatus, AssignmentStatus,UserRole
 from app.schemas.auth_schema import UserAccountCreate
 from app.models.enums import UserRole
 from app.core.security import hash_password
+from app.models.auth import UserAccount
 
 from app.schemas.employee_schema import (
     EmployeeCreate,
@@ -42,9 +43,26 @@ def create_employee(db: Session, employee_data: EmployeeCreate):
 
 
 def get_all_employees(db: Session):
-    return db.query(Employee).order_by(
-        Employee.created_at.desc()
-    ).all()
+    stmt = (
+        select(
+            Employee.employee_id,
+            Employee.employee_code,
+            Employee.full_name,
+            Employee.email,
+            Employee.pod_id,
+            Employee.status,
+            Employee.joined_at,
+            Employee.created_at,
+            UserAccount.user_id
+        )
+        .outerjoin(
+            UserAccount,
+            Employee.employee_id == UserAccount.employee_id
+        )
+        .order_by(Employee.created_at.desc())
+    )
+
+    return db.execute(stmt).mappings().all()
 
 
 def get_employee_by_id(db: Session, employee_id: UUID):
