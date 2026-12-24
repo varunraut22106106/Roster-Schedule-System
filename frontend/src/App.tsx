@@ -14,7 +14,7 @@ import { AvailabilityPage } from './features/availability/AvailabilityPage';
 import { DashboardPage } from './features/dashboard/DashboardPage';
 import { ConflictsPage } from './features/conflicts/ConflictsPage';
 import { PodsPage } from './features/pods/PodsPage';
-
+import { ChangePasswordPage } from './features/auth/ChangePassword';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -66,6 +66,7 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/change-password" element={<ChangePasswordPage />} />
           <Route element={<ProtectedRoute />}>
             <Route path="/*" element={<AuthenticatedRoutes />} />
           </Route>

@@ -123,6 +123,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/change-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change Password */
+        post: operations["change_password_auth_change_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/organization/brands": {
         parameters: {
             query?: never;
@@ -197,6 +214,59 @@ export interface paths {
         patch: operations["update_process_organization_processes__process_id__patch"];
         trace?: never;
     };
+    "/organization/pod": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fetch Pod */
+        get: operations["fetch_pod_organization_pod_get"];
+        put?: never;
+        /** Create Pod */
+        post: operations["create_pod_organization_pod_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organization/pod-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pod List */
+        get: operations["pod_list_organization_pod_list_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organization/pod/{pod_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Pod */
+        delete: operations["delete_pod_organization_pod__pod_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Pod */
+        patch: operations["update_pod_organization_pod__pod_id__patch"];
+        trace?: never;
+    };
     "/employees": {
         parameters: {
             query?: never;
@@ -269,6 +339,23 @@ export interface paths {
         head?: never;
         /** Update Employee */
         patch: operations["update_employee_employees__employee_id__patch"];
+        trace?: never;
+    };
+    "/employees/create-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create User */
+        post: operations["create_user_employees_create_account_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/policies/shifts": {
@@ -1342,6 +1429,30 @@ export interface components {
             /** Is Active */
             is_active?: boolean | null;
         };
+        /** ChangePasswordRequest */
+        ChangePasswordRequest: {
+            /** New Password */
+            new_password: string;
+            /** Current Password */
+            current_password?: string | null;
+        };
+        /** ChangePasswordResponse */
+        ChangePasswordResponse: {
+            /** Message */
+            message: string;
+            /** Access Token */
+            access_token: string;
+            /**
+             * Token Type
+             * @default bearer
+             */
+            token_type: string;
+            /**
+             * Password Change
+             * @default true
+             */
+            password_change: boolean;
+        };
         /**
          * CompOffAction
          * @enum {string}
@@ -1551,6 +1662,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** User Id */
+            user_id?: string | null;
         };
         /**
          * EmployeeStatus
@@ -1617,6 +1730,10 @@ export interface components {
              * Format: uuid
              */
             employee_id: string;
+            /** Employee Code */
+            employee_code?: string | null;
+            /** Employee Name */
+            employee_name?: string | null;
             /**
              * Requested By
              * Format: uuid
@@ -1708,6 +1825,44 @@ export interface components {
          * @enum {string}
          */
         NotificationType: "roster_published" | "roster_updated" | "leave_update" | "comp_off_update" | "general";
+        /** PodCreate */
+        PodCreate: {
+            /** Pod Name */
+            pod_name: string;
+            /** Pod Lead Id */
+            pod_lead_id?: string | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /** PodResponse */
+        PodResponse: {
+            /**
+             * Pod Id
+             * Format: uuid
+             */
+            pod_id: string;
+            /** Pod Name */
+            pod_name: string;
+            /** Pod Lead Id */
+            pod_lead_id: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** PodUpdate */
+        PodUpdate: {
+            /** Pod Name */
+            pod_name?: string | null;
+            /** Pod Lead Id */
+            pod_lead_id?: string | null;
+        };
         /** ProcessCreate */
         ProcessCreate: {
             /**
@@ -2502,7 +2657,42 @@ export interface components {
              * @default bearer
              */
             token_type: string;
+            /**
+             * Must Change Password
+             * @default false
+             */
+            must_change_password: boolean;
         };
+        /** UserAccountResponse */
+        UserAccountResponse: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /**
+             * Employee Id
+             * Format: uuid
+             */
+            employee_id: string;
+            role: components["schemas"]["UserRole"];
+            /** Is Active */
+            is_active: boolean;
+            /** Last Login */
+            last_login: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Password Change */
+            password_change: boolean;
+        };
+        /**
+         * UserRole
+         * @enum {string}
+         */
+        UserRole: "operations_manager" | "pod_lead" | "employee";
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -2831,6 +3021,39 @@ export interface operations {
             };
         };
     };
+    change_password_auth_change_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangePasswordResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_all_brands_organization_brands_get: {
         parameters: {
             query?: never;
@@ -3131,6 +3354,156 @@ export interface operations {
             };
         };
     };
+    fetch_pod_organization_pod_get: {
+        parameters: {
+            query?: {
+                pod_name?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PodResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_pod_organization_pod_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PodCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PodResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pod_list_organization_pod_list_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    delete_pod_organization_pod__pod_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pod_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PodResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_pod_organization_pod__pod_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pod_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PodUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PodResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_all_employees_employees_get: {
         parameters: {
             query?: never;
@@ -3418,6 +3791,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EmployeeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_user_employees_create_account_post: {
+        parameters: {
+            query: {
+                employee_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserAccountResponse"];
                 };
             };
             /** @description Validation Error */

@@ -11,15 +11,14 @@ import {
   ChevronRight,
   ArrowUpRight,
   Loader2,
-  Globe,
 } from 'lucide-react';
 import { apiClient } from '../../api/client';
 import type { components } from '../../api/schema';
 import { useAuthStore } from '../../store/authStore';
 import type { UserRole } from '../../types/roster';
 
-type LoginRequest = components['schemas']['LoginRequest'];
-type TokenResponse = components['schemas']['TokenResponse'];
+type LoginRequest =components['schemas']['LoginRequest'];
+type TokenResponse =components['schemas']['TokenResponse']; 
 
 interface RolePortalCard {
   role: UserRole;
@@ -104,10 +103,20 @@ export function LoginPage() {
     },
     onSuccess: async (tokenData) => {
       setRoleMismatchError('');
-      setAuth(tokenData.access_token, { email: loginEmail });
+
+      // First-time login: store restricted token & skip /auth/me
+      if (tokenData.must_change_password) {
+        setAuth(tokenData.access_token, { email: loginEmail }, true);
+        navigate('/change-password', { replace: true });
+        return;
+      }
+
+      setAuth(tokenData.access_token, { email: loginEmail }, false);
 
       let actualRole: UserRole | undefined =
         useAuthStore.getState().user?.role;
+
+      // ...keep your existing /auth/me fetch, role-mismatch check, and navigate('/dashboard') below
 
       try {
         const { data: me } = await apiClient.get<Record<string, unknown>>(
