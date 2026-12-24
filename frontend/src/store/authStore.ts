@@ -5,7 +5,12 @@ import type { CurrentUser, UserRole } from '../types/roster';
 interface AuthState {
   token: string | null;
   user: CurrentUser | null;
-  setAuth: (token: string, profile?: Partial<CurrentUser>) => void;
+  mustChangePassword: boolean;
+  setAuth: (
+    token: string,
+    profile?: Partial<CurrentUser>,
+    mustChangePassword?: boolean
+  ) => void;
   updateProfile: (profile: Partial<CurrentUser>) => void;
   logout: () => void;
 }
@@ -31,8 +36,9 @@ export const useAuthStore = create<AuthState>()(
     (set) => ({
       token: null,
       user: null,
+      mustChangePassword: false,
 
-      setAuth: (token, profile) => {
+      setAuth: (token, profile, mustChangePassword = false) => {
         const payload = decodeJwtPayload(token);
         const userId = (payload?.sub as string) || profile?.userId || '';
         const role = (payload?.role as UserRole) || profile?.role || 'employee';
@@ -42,6 +48,7 @@ export const useAuthStore = create<AuthState>()(
 
         set({
           token,
+          mustChangePassword,
           user: {
             userId,
             role,
@@ -59,7 +66,7 @@ export const useAuthStore = create<AuthState>()(
           user: state.user ? { ...state.user, ...profile } : null,
         })),
 
-      logout: () => set({ token: null, user: null }),
+      logout: () => set({ token: null, user: null, mustChangePassword: false }),
     }),
     {
       name: 'roster-auth-storage',

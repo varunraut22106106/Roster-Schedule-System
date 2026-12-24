@@ -1,17 +1,29 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Search, Trash2, Link2 } from 'lucide-react';
+import { Plus, Search, Link2 } from 'lucide-react';
 import { apiClient } from '../../api/client';
 import type { components } from '../../api/schema';
 
-type Employee = components['schemas']['EmployeeResponse'];
+type Employee = components['schemas']['EmployeeResponse'] & {user_id?: string | null};
 type Process = components['schemas']['ProcessResponse'];
 type Assignment = components['schemas']['EmployeeAssignmentResponse'];
+
+interface Pod {
+  pod_id: string;
+  pod_name: string;
+  pod_lead_id?: string | null;
+  is_active?: boolean;
+  created_at?: string;
+}
 
 export function EmployeesPage() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [showForm, setShowForm] = useState(false);
+  const [accountMsg, setAccountMsg] = useState<{
+    type: 'ok' | 'err';
+    text: string;
+  } | null>(null);
 
   // Create Employee Form
   const [empCode, setEmpCode] = useState('');
@@ -32,12 +44,19 @@ export function EmployeesPage() {
 
   const { data: processes = [] } = useQuery({
     queryKey: ['organization', 'processes'],
-    queryFn: async () => (await apiClient.get<Process[]>('/organization/processes')).data,
+    queryFn: async () =>
+      (await apiClient.get<Process[]>('/organization/processes')).data,
   });
 
   const { data: assignments = [] } = useQuery({
     queryKey: ['employees', 'assignments'],
-    queryFn: async () => (await apiClient.get<Assignment[]>('/employees/assignments')).data,
+    queryFn: async () =>
+      (await apiClient.get<Assignment[]>('/employees/assignments')).data,
+  });
+
+  const { data: pods = [] } = useQuery({
+    queryKey: ['organization', 'pods'],
+    queryFn: async () => (await apiClient.get<Pod[]>('/organization/pod')).data,
   });
 
   const createEmployee = useMutation({
@@ -47,7 +66,7 @@ export function EmployeesPage() {
           employee_code: empCode.trim(),
           full_name: fullName.trim(),
           email: email.trim(),
-          pod_id: podId.trim(),
+          pod_id: podId || pods[0]?.pod_id,
           joined_at: joinedAt,
           status: 'active',
         })
@@ -56,8 +75,31 @@ export function EmployeesPage() {
       setEmpCode('');
       setFullName('');
       setEmail('');
+      setPodId('');
       setShowForm(false);
       queryClient.invalidateQueries({ queryKey: ['employees'] });
+    },
+  });
+
+  const createAccount = useMutation({
+    mutationFn: async (employeeId: string) =>
+      (
+        await apiClient.post('/employees/create-account', null, {
+          params: { employee_id: employeeId },
+        })
+      ).data,
+    onSuccess: () => {
+      setAccountMsg({
+        type: 'ok',
+        text: 'Account created with default temporary password (12345678).',
+      });
+      queryClient.invalidateQueries({ queryKey: ['employees'] });
+    },
+    onError: (err: unknown) => {
+      const detail =
+        (err as { response?: { data?: { detail?: string } } })?.response?.data
+          ?.detail || 'Could not create account (it may already exist).';
+      setAccountMsg({ type: 'err', text: detail });
     },
   });
 
@@ -81,15 +123,18 @@ export function EmployeesPage() {
           status: 'active',
         })
       ).data,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['employees', 'assignments'] }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['employees', 'assignments'] }),
   });
 
   const deleteAssignment = useMutation({
-    mutationFn: async (id: string) => apiClient.delete(`/employees/assignments/${id}`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['employees', 'assignments'] }),
+    mutationFn: async (id: string) =>
+      apiClient.delete(`/employees/assignments/${id}`),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['employees', 'assignments'] }),
   });
 
-  const existingPods = Array.from(new Set(employees.map((e) => e.pod_id)));
+  const podMap = new Map(pods.map((p) => [p.pod_id, p.pod_name]));
   const procMap = new Map(processes.map((p) => [p.process_id, p.process_name]));
   const filtered = employees.filter(
     (e) =>
@@ -121,6 +166,26 @@ export function EmployeesPage() {
         </button>
       </div>
 
+      {/* Account Creation Status Banner */}
+      {accountMsg && (
+        <div
+          className={`rounded-lg px-3.5 py-2.5 text-sm border flex items-center justify-between ${
+            accountMsg.type === 'ok'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              : 'bg-red-50 border-red-200 text-red-700'
+          }`}
+        >
+          <span>{accountMsg.text}</span>
+          <button
+            type="button"
+            onClick={() => setAccountMsg(null)}
+            className="text-xs underline cursor-pointer bg-transparent border-0"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {/* Create Employee Form */}
       {showForm && (
         <form
@@ -131,52 +196,82 @@ export function EmployeesPage() {
           className="sr-card grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
         >
           <div>
-            <label className="block text-xs font-semibold mb-1">Employee Code</label>
-            <input className="sr-input" placeholder="EMP-105" value={empCode} onChange={(e) => setEmpCode(e.target.value)} required />
+            <label className="block text-xs font-semibold mb-1">
+              Employee Code
+            </label>
+            <input
+              className="sr-input"
+              placeholder="EMP-105"
+              value={empCode}
+              onChange={(e) => setEmpCode(e.target.value)}
+              required
+            />
           </div>
           <div>
             <label className="block text-xs font-semibold mb-1">Full Name</label>
-            <input className="sr-input" placeholder="Aarav Shah" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+            <input
+              className="sr-input"
+              placeholder="Aarav Shah"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              required
+            />
           </div>
           <div>
             <label className="block text-xs font-semibold mb-1">Email</label>
-            <input type="email" className="sr-input" placeholder="aarav@company.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <input
+              type="email"
+              className="sr-input"
+              placeholder="aarav@company.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
           </div>
           <div>
-            <label className="block text-xs font-semibold mb-1">Pod UUID</label>
-            <div className="flex gap-1.5">
-              <input
-                className="sr-input font-mono text-xs"
-                list="pod-options"
-                placeholder="Select or paste Pod UUID"
-                value={podId}
-                onChange={(e) => setPodId(e.target.value)}
-                required
-              />
-              <datalist id="pod-options">
-                {existingPods.map((id) => (
-                  <option key={id} value={id} />
-                ))}
-              </datalist>
-              <button
-                type="button"
-                onClick={() => setPodId(crypto.randomUUID())}
-                className="sr-btn sr-btn-sm shrink-0"
-                title="Generate new Pod UUID"
-              >
-                New UUID
-              </button>
-            </div>
+            <label className="block text-xs font-semibold mb-1">Pod</label>
+            <select
+              className="sr-input"
+              value={podId || pods[0]?.pod_id || ''}
+              onChange={(e) => setPodId(e.target.value)}
+              required
+            >
+              {pods.length === 0 ? (
+                <option value="">No pods available</option>
+              ) : (
+                pods.map((pod) => (
+                  <option key={pod.pod_id} value={pod.pod_id}>
+                    {pod.pod_name}
+                  </option>
+                ))
+              )}
+            </select>
           </div>
           <div>
-            <label className="block text-xs font-semibold mb-1">Joined Date</label>
-            <input type="date" className="sr-input" value={joinedAt} onChange={(e) => setJoinedAt(e.target.value)} required />
+            <label className="block text-xs font-semibold mb-1">
+              Joined Date
+            </label>
+            <input
+              type="date"
+              className="sr-input"
+              value={joinedAt}
+              onChange={(e) => setJoinedAt(e.target.value)}
+              required
+            />
           </div>
           <div className="flex items-end gap-2">
-            <button type="submit" disabled={createEmployee.isPending} className="sr-btn sr-btn-pri">
+            <button
+              type="submit"
+              disabled={createEmployee.isPending || pods.length === 0}
+              className="sr-btn sr-btn-pri"
+            >
               Save employee
             </button>
-            <button type="button" onClick={() => setShowForm(false)} className="sr-btn">
+            <button
+              type="button"
+              onClick={() => setShowForm(false)}
+              className="sr-btn"
+            >
               Cancel
             </button>
           </div>
@@ -191,36 +286,61 @@ export function EmployeesPage() {
               <th>Code</th>
               <th>Name</th>
               <th>Email</th>
-              <th>Pod ID</th>
+              <th>Pod</th>
               <th>Processes</th>
               <th>Status</th>
+              <th>Account</th>
             </tr>
           </thead>
           <tbody>
             {isLoading ? (
-              <tr><td colSpan={6} className="text-[var(--muted)]">Loading employees...</td></tr>
+              <tr>
+                <td colSpan={7} className="text-[var(--muted)]">
+                  Loading employees...
+                </td>
+              </tr>
             ) : filtered.length === 0 ? (
-              <tr><td colSpan={6} className="text-[var(--muted)]">No employees found.</td></tr>
+              <tr>
+                <td colSpan={7} className="text-[var(--muted)]">
+                  No employees found.
+                </td>
+              </tr>
             ) : (
               filtered.map((emp) => {
-                const empProcs = assignments.filter((a) => a.employee_id === emp.employee_id);
+                const empProcs = assignments.filter(
+                  (a) => a.employee_id === emp.employee_id
+                );
+                const isCreatingThis =
+                  createAccount.isPending &&
+                  createAccount.variables === emp.employee_id;
+
                 return (
                   <tr key={emp.employee_id}>
                     <td className="font-mono text-xs">{emp.employee_code}</td>
                     <td className="font-semibold">{emp.full_name}</td>
                     <td className="text-[var(--muted)]">{emp.email}</td>
-                    <td className="font-mono text-xs text-[var(--muted)]">{emp.pod_id.slice(0, 8)}…</td>
+                    <td className="font-medium">
+                      {podMap.get(emp.pod_id) || `${emp.pod_id.slice(0, 8)}…`}
+                    </td>
                     <td>
                       <div className="flex flex-wrap gap-1">
                         {empProcs.length === 0 ? (
-                          <span className="text-xs text-[var(--muted)]">Unassigned</span>
+                          <span className="text-xs text-[var(--muted)]">
+                            Unassigned
+                          </span>
                         ) : (
                           empProcs.map((a) => (
-                            <span key={a.assignment_id} className="sr-pill inline-flex items-center gap-1">
-                              {procMap.get(a.process_id) || a.process_id.slice(0, 6)}
+                            <span
+                              key={a.assignment_id}
+                              className="sr-pill inline-flex items-center gap-1"
+                            >
+                              {procMap.get(a.process_id) ||
+                                a.process_id.slice(0, 6)}
                               <button
                                 type="button"
-                                onClick={() => deleteAssignment.mutate(a.assignment_id)}
+                                onClick={() =>
+                                  deleteAssignment.mutate(a.assignment_id)
+                                }
                                 className="hover:text-[var(--bad)] cursor-pointer border-0 bg-transparent p-0 ml-1"
                                 title="Remove process"
                               >
@@ -235,10 +355,28 @@ export function EmployeesPage() {
                       <button
                         type="button"
                         onClick={() => toggleStatus.mutate(emp)}
-                        className={`sr-pill cursor-pointer border-0 ${emp.status === 'active' ? 'sr-pill-ok' : 'sr-pill-bad'}`}
+                        className={`sr-pill cursor-pointer border-0 ${
+                          emp.status === 'active'
+                            ? 'sr-pill-ok'
+                            : 'sr-pill-bad'
+                        }`}
                       >
                         {emp.status}
                       </button>
+                    </td>
+                    <td>
+                        {emp.user_id ? (
+                        <span className="sr-pill sr-pill-ok">Account created</span>
+                        ) : (
+                        <button
+                        type="button"
+                        disabled={isCreatingThis}
+                        onClick={() => createAccount.mutate(emp.employee_id)}
+                        className="sr-btn sr-btn-sm"
+                        >
+                        {isCreatingThis ? 'Creating...' : 'Create Account'}
+                        </button>
+                        )}
                     </td>
                   </tr>
                 );
@@ -291,7 +429,11 @@ export function EmployeesPage() {
           />
           <button
             type="submit"
-            disabled={createAssignment.isPending || employees.length === 0 || processes.length === 0}
+            disabled={
+              createAssignment.isPending ||
+              employees.length === 0 ||
+              processes.length === 0
+            }
             className="sr-btn sr-btn-pri"
           >
             Assign
